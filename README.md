@@ -2,8 +2,8 @@
 
 Resort guests sign in, tell us when their flight lands, and the details are sent to the resort's CRM so a driver can be arranged. Built with Angular 22 and Firebase.
 
-- **Live app:** _add Firebase Hosting URL_
-- **Test login:** _add email_ / _add password_ (Google sign-in also works)
+- **Live app:** https://monster-test-3581d.web.app
+- **Test login:** test@gmail.com / test1234 (Google sign-in also works)
 
 ## Tech stack
 
