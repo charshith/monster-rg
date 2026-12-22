@@ -1,0 +1,28 @@
+<nav aria-label="Progress">
+  <ol class="steps">
+    @for (step of steps; track step.number) {
+      <li
+        class="step"
+        [class.step--done]="isDone(step.number)"
+        [class.step--current]="step.number === current()"
+        [attr.aria-current]="step.number === current() ? 'step' : null"
+      >
+        <span class="step__marker" aria-hidden="true">
+          @if (isDone(step.number)) {
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3.5 8.5l3 3 6-7" />
+            </svg>
+          } @else {
+            {{ step.number }}
+          }
+        </span>
+        <span class="step__label">
+          {{ step.label }}
+          @if (isDone(step.number)) {
+            <span class="visually-hidden">(done)</span>
+          }
+        </span>
+      </li>
+    }
+  </ol>
+</nav>

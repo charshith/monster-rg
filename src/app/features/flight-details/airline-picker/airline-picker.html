@@ -1,0 +1,57 @@
+<div class="combobox">
+  <input
+    [id]="inputId()"
+    type="text"
+    role="combobox"
+    [formControl]="control()"
+    autocomplete="off"
+    autocapitalize="words"
+    spellcheck="false"
+    enterkeyhint="next"
+    placeholder="e.g. United Airlines"
+    aria-autocomplete="list"
+    [attr.aria-expanded]="isOpen() && suggestions().length > 0"
+    [attr.aria-controls]="listboxId()"
+    [attr.aria-activedescendant]="activeOptionId()"
+    [attr.aria-required]="required() ? 'true' : null"
+    [attr.aria-invalid]="invalid() ? 'true' : null"
+    [attr.aria-describedby]="describedBy()"
+    (input)="onInput($event)"
+    (keydown)="onKeydown($event)"
+    (blur)="close()"
+  />
+
+  <!-- Always in the DOM so aria-controls points at a real element. -->
+  <ul
+    class="listbox"
+    role="listbox"
+    aria-label="Airline suggestions"
+    [id]="listboxId()"
+    [hidden]="!isOpen() || suggestions().length === 0"
+  >
+    @if (isOpen()) {
+      @for (airline of suggestions(); track airline.name + airline.code; let index = $index) {
+        <!-- mousedown is canceled so the input keeps focus and doesn't close the list before the click lands. -->
+        <li
+          class="option"
+          role="option"
+          [id]="optionId(index)"
+          [class.option--active]="index === activeIndex()"
+          [attr.aria-selected]="index === activeIndex()"
+          (mousedown)="$event.preventDefault()"
+          (mousemove)="activeIndex.set(index)"
+          (click)="select(airline)"
+        >
+          <span class="option__name">{{ airline.name }}</span>
+          <span class="option__code" aria-hidden="true">{{ airline.code }}</span>
+        </li>
+      }
+    }
+  </ul>
+
+  @if (showNoMatches()) {
+    <p class="no-matches" aria-hidden="true">No matches. That's fine, just type the full airline name.</p>
+  }
+
+  <span class="visually-hidden" aria-live="polite">{{ statusMessage() }}</span>
+</div>

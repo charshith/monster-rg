@@ -1,0 +1,47 @@
+<a class="skip-link" href="#main" (click)="skipToMain($event)">Skip to main content</a>
+
+@if (isNavigating()) {
+  <div class="loading-bar" role="progressbar" aria-label="Loading"></div>
+}
+
+<header class="header">
+  <span class="brand">Monster Reservations Group</span>
+
+  @if (accountLabel(); as label) {
+    <div class="account">
+      <button type="button" class="account__sign-out" (click)="signOut()">Sign out</button>
+      <!-- Avatar is last, at the screen edge, so the tooltip always has room to open leftwards. -->
+      <div
+        class="account__identity"
+        [class.account__identity--open]="isAccountTooltipOpen()"
+        [class.account__identity--dismissed]="isAccountTooltipDismissed()"
+        (mouseleave)="isAccountTooltipDismissed.set(false)"
+        (focusout)="isAccountTooltipDismissed.set(false)"
+      >
+        <!-- Shows the email on hover, keyboard focus, or tap. Escape hides it again. -->
+        <button
+          type="button"
+          class="avatar"
+          aria-describedby="account-tooltip"
+          (click)="isAccountTooltipOpen.update((open) => !open)"
+          (blur)="isAccountTooltipOpen.set(false)"
+        >
+          <span aria-hidden="true">{{ initial() }}</span>
+          <span class="visually-hidden">Account</span>
+        </button>
+        <div id="account-tooltip" class="tooltip" role="tooltip">
+          <span class="tooltip__label">Signed in as</span>
+          <span class="tooltip__email">{{ label }}</span>
+        </div>
+      </div>
+    </div>
+  }
+</header>
+
+<!-- tabindex="-1" lets the skip link move focus here without adding it to the Tab order. -->
+<main id="main" class="content" tabindex="-1" #main>
+  <router-outlet />
+</main>
+
+<!-- Always present, so announcements are reliable. See Announcer. -->
+<div class="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{{ announcer.message() }}</div>

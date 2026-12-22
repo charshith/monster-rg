@@ -1,0 +1,80 @@
+:host {
+  display: block;
+}
+
+.combobox {
+  position: relative;
+}
+
+.listbox,
+.no-matches {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 4px);
+  z-index: 5;
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  box-shadow: 0 8px 24px rgb(26 43 45 / 14%);
+  animation: open 0.14s ease-out;
+}
+
+.listbox {
+  padding: 0.25rem;
+  list-style: none;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.option--active {
+  background: var(--color-primary-soft);
+}
+
+.option__name {
+  overflow-wrap: anywhere;
+}
+
+.option__code {
+  flex-shrink: 0;
+  padding: 0.125rem 0.375rem;
+  border-radius: 4px;
+  background: var(--color-page);
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.no-matches {
+  padding: 0.75rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .listbox,
+  .no-matches {
+    animation: none;
+  }
+}

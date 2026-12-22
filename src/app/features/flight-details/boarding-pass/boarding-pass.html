@@ -1,0 +1,54 @@
+@let pass = details();
+
+<article class="pass" [class.pass--celebrate]="celebrate()" aria-label="Your flight details">
+  <div class="pass__main">
+    <p class="pass__eyebrow">Airport pickup</p>
+
+    <p class="pass__flight">
+      <svg class="pass__plane" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+        <path
+          fill="currentColor"
+          d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"
+        />
+      </svg>
+      <span class="visually-hidden">Flight </span>{{ pass.flightNumber }}
+    </p>
+
+    <dl class="pass__grid">
+      <div>
+        <dt>Arriving</dt>
+        <dd>{{ pass.arrivalDate }}</dd>
+      </div>
+      <div>
+        <dt>Lands</dt>
+        <dd>{{ pass.arrivalTime }}</dd>
+      </div>
+      <div>
+        <dt>Airline</dt>
+        <dd>{{ pass.airline }}</dd>
+      </div>
+      <div>
+        <dt>Guests</dt>
+        <dd>{{ pass.guests }}</dd>
+      </div>
+      @if (pass.comments) {
+        <div class="pass__notes">
+          <dt>Your notes</dt>
+          <dd>{{ pass.comments }}</dd>
+        </div>
+      }
+    </dl>
+  </div>
+
+  <div class="pass__stub">
+    <dl class="pass__sent">
+      <dt>Sent</dt>
+      <dd>
+        {{ pass.sentDate }}
+        <span class="pass__sent-time">{{ pass.sentTime }}</span>
+      </dd>
+    </dl>
+    <!-- Decorative: the heading above already says the details were sent. -->
+    <span class="stamp" aria-hidden="true">Pickup requested&nbsp;✓</span>
+  </div>
+</article>

@@ -1,0 +1,228 @@
+@if (view() === 'done' && boardingPass(); as pass) {
+  <section class="card success" aria-labelledby="success-title">
+    <app-progress-steps [current]="3" />
+
+    <h1 id="success-title" class="success__title" #successHeading tabindex="-1">
+      @if (!justSent()) {
+        See you at arrivals!
+      } @else if (firstName(); as name) {
+        See you at arrivals, {{ name }}!
+      } @else {
+        See you at arrivals!
+      }
+    </h1>
+    <p class="lead">
+      The resort team has your flight details and will arrange your airport pickup.
+      There's nothing else you need to do.
+    </p>
+
+    <app-boarding-pass [details]="pass" [celebrate]="justSent()" />
+
+    <p class="muted">You can close this page now.</p>
+
+    <div class="success__actions">
+      <button type="button" class="button button--text" (click)="updateDetails()">
+        Something changed? Update these details
+      </button>
+      <button type="button" class="button button--text" (click)="addAnotherFlight()">
+        Traveling on another flight? Add it
+      </button>
+    </div>
+  </section>
+} @else {
+  <section class="card" aria-labelledby="form-title">
+    <app-progress-steps [current]="2" />
+
+    <h1 id="form-title" class="title" #formHeading tabindex="-1">
+      {{ isUpdating() ? 'Update your flight details' : "Let's plan your airport pickup" }}
+    </h1>
+    <p class="lead">
+      @if (isUpdating()) {
+        Change anything that's different and send it again. The resort team will get the new details.
+      } @else {
+        Tell us when you land and the resort team will make sure a driver is waiting for you.
+        Your flight number and arrival time are on your booking confirmation.
+      }
+    </p>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <fieldset class="fields" [disabled]="isSubmitting()">
+        <legend class="visually-hidden">Flight details</legend>
+
+        <div class="field">
+          <label for="flightNumber">Flight number</label>
+          <input
+            id="flightNumber"
+            type="text"
+            formControlName="flightNumber"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            enterkeyhint="next"
+            aria-required="true"
+            placeholder="e.g. UA 1234"
+            [attr.aria-invalid]="errorFor('flightNumber') ? 'true' : null"
+            [attr.aria-describedby]="errorFor('flightNumber') ? 'flightNumber-error' : 'flightNumber-hint'"
+          />
+          @if (errorFor('flightNumber'); as message) {
+            <p id="flightNumber-error" class="error">{{ message }}</p>
+          } @else {
+            <p id="flightNumber-hint" class="hint">As shown on your ticket, e.g. UA 1234 or 6E 2041.</p>
+          }
+        </div>
+
+        <div class="field">
+          <label for="airline">Airline</label>
+          <app-airline-picker
+            inputId="airline"
+            [required]="true"
+            [control]="form.controls.airline"
+            [invalid]="!!errorFor('airline')"
+            [describedBy]="errorFor('airline') ? 'airline-error' : 'airline-hint'"
+          />
+          @if (errorFor('airline'); as message) {
+            <p id="airline-error" class="error">{{ message }}</p>
+          } @else if (airlineFilledFrom(); as code) {
+            <app-field-confirmation id="airline-hint" icon="sparkle">
+              Filled in from {{ code }}
+            </app-field-confirmation>
+          } @else {
+            <p id="airline-hint" class="hint">Start typing the name or code, e.g. United or UA.</p>
+          }
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="arrivalDate">Arrival date</label>
+            <input
+              id="arrivalDate"
+              type="date"
+              formControlName="arrivalDate"
+              aria-required="true"
+              [min]="earliestDate"
+              [max]="latestDate"
+              [attr.aria-invalid]="errorFor('arrivalDate') ? 'true' : null"
+              [attr.aria-describedby]="errorFor('arrivalDate') ? 'arrivalDate-error' : 'arrivalDate-hint'"
+            />
+            @if (errorFor('arrivalDate'); as message) {
+              <p id="arrivalDate-error" class="error">{{ message }}</p>
+            } @else if (arrivalDateLabel(); as label) {
+              <app-field-confirmation id="arrivalDate-hint">{{ label }}</app-field-confirmation>
+            } @else {
+              <p id="arrivalDate-hint" class="hint">The day you land, not the day you depart.</p>
+            }
+          </div>
+
+          <div class="field">
+            <label for="arrivalTime">Arrival time</label>
+            <input
+              id="arrivalTime"
+              type="time"
+              formControlName="arrivalTime"
+              aria-required="true"
+              [attr.aria-invalid]="errorFor('arrivalTime') ? 'true' : null"
+              [attr.aria-describedby]="errorFor('arrivalTime') ? 'arrivalTime-error' : 'arrivalTime-hint'"
+            />
+            @if (errorFor('arrivalTime'); as message) {
+              <p id="arrivalTime-error" class="error">{{ message }}</p>
+            } @else if (arrivalTimeLabel(); as label) {
+              <app-field-confirmation id="arrivalTime-hint">{{ label }}</app-field-confirmation>
+            } @else {
+              <p id="arrivalTime-hint" class="hint">Local time at the airport you land in.</p>
+            }
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="numOfGuests">Number of guests</label>
+          <div class="stepper">
+            <button
+              type="button"
+              class="stepper__button"
+              aria-label="Fewer guests"
+              aria-controls="numOfGuests"
+              [disabled]="(form.controls.numOfGuests.value ?? minGuests) <= minGuests"
+              (click)="changeGuests(-1)"
+            >
+              <span aria-hidden="true">−</span>
+            </button>
+            <input
+              id="numOfGuests"
+              type="number"
+              inputmode="numeric"
+              formControlName="numOfGuests"
+              aria-required="true"
+              [min]="minGuests"
+              [max]="maxGuests"
+              [attr.aria-invalid]="errorFor('numOfGuests') ? 'true' : null"
+              [attr.aria-describedby]="errorFor('numOfGuests') ? 'numOfGuests-error' : 'numOfGuests-hint'"
+            />
+            <button
+              type="button"
+              class="stepper__button"
+              aria-label="More guests"
+              aria-controls="numOfGuests"
+              [disabled]="(form.controls.numOfGuests.value ?? minGuests) >= maxGuests"
+              (click)="changeGuests(1)"
+            >
+              <span aria-hidden="true">+</span>
+            </button>
+          </div>
+          @if (errorFor('numOfGuests'); as message) {
+            <p id="numOfGuests-error" class="error">{{ message }}</p>
+          } @else {
+            <p id="numOfGuests-hint" class="hint">Everyone who needs a seat in the car, including you.</p>
+          }
+        </div>
+
+        <div class="field">
+          <label for="comments">Anything we should know? <span class="optional">(optional)</span></label>
+          <textarea
+            id="comments"
+            formControlName="comments"
+            rows="3"
+            placeholder="Extra luggage, a child seat, a late connection..."
+            [attr.aria-invalid]="errorFor('comments') ? 'true' : null"
+            [attr.aria-describedby]="errorFor('comments') ? 'comments-error' : null"
+          ></textarea>
+          <p class="hint hint--end" aria-hidden="true">{{ commentLength() }} / {{ maxCommentLength }}</p>
+          @if (errorFor('comments'); as message) {
+            <p id="comments-error" class="error">{{ message }}</p>
+          }
+        </div>
+      </fieldset>
+
+      @if (failure(); as problem) {
+        <div class="alert" role="alert" #failureAlert>
+          <strong>{{ problem.title }}</strong>
+          <p class="alert__message">{{ problem.message }}</p>
+          <p class="alert__meta">
+            Your details were not sent, but everything you entered is still here.
+            @if (problem.reference) {
+              <span class="alert__reference">Error code: {{ problem.reference }}</span>
+            }
+          </p>
+        </div>
+      }
+
+      <button type="submit" class="button button--primary" [disabled]="isSubmitting()" #submitButton>
+        @if (isSubmitting()) {
+          <span class="spinner" aria-hidden="true"></span>
+          Sending your details…
+        } @else if (failure()) {
+          Try again
+        } @else if (isUpdating()) {
+          Send updated details
+        } @else {
+          Send my flight details
+        }
+      </button>
+
+      @if (lastSubmission()) {
+        <button type="button" class="button button--text button--block" [disabled]="isSubmitting()" (click)="keepSentDetails()">
+          Cancel and keep what I sent before
+        </button>
+      }
+    </form>
+  </section>
+}

@@ -1,0 +1,190 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+}
+
+// min-width: 0 lets the name wrap onto two lines on narrow phones instead of pushing "Sign out" off screen.
+.brand {
+  min-width: 0;
+  color: var(--color-primary-dark);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+}
+
+.account {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #fff;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+
+  &:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.account__identity {
+  position: relative;
+}
+
+.tooltip {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  gap: 0.125rem;
+  width: max-content;
+  max-width: min(18rem, calc(100vw - 2rem));
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: var(--color-ink);
+  color: #fff;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  box-shadow: 0 6px 18px rgb(26 43 45 / 22%);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease,
+    visibility 0s linear 0.15s;
+
+  // Arrow pointing up at the avatar.
+  &::before {
+    content: '';
+    position: absolute;
+    top: -0.3125rem;
+    right: 0.9375rem; // centred under the 2.5rem avatar
+    width: 0.625rem;
+    height: 0.625rem;
+    background: inherit;
+    transform: rotate(45deg);
+  }
+}
+
+// Hovering the tooltip itself keeps it open, so the email can be selected and copied.
+// (Dismissed, further down, wins over these rules.)
+.account__identity:hover .tooltip,
+.avatar:focus-visible + .tooltip,
+.account__identity--open .tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+
+// Escape was pressed: hide it even though the pointer or focus is still there.
+.account__identity.account__identity--dismissed .tooltip {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.tooltip__label {
+  color: rgb(255 255 255 / 70%);
+  font-size: 0.75rem;
+}
+
+.tooltip__email {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tooltip {
+    transform: none;
+    transition: none;
+  }
+}
+
+.account__sign-out {
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid transparent;
+    border-radius: 8px;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.content {
+  padding: 0;
+
+  // Focused by the skip link. No ring: it's a whole-page region, not a control.
+  &:focus {
+    outline: none;
+  }
+}
+
+// Thin bar across the top while a page loads. Delayed so fast navigations don't flash it.
+.loading-bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 10;
+  height: 3px;
+  overflow: hidden;
+  opacity: 0;
+  animation: appear 0s 0.2s forwards;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 40%;
+    background: var(--color-primary);
+    animation: slide 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes appear {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-bar::after {
+    width: 100%;
+    animation: none;
+  }
+}

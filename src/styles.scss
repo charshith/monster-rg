@@ -1,0 +1,308 @@
+:root {
+  --color-primary: #0b6e75;
+  --color-primary-dark: #08555b;
+  --color-primary-soft: #e3f2f2;
+  --color-ink: #1a2b2d;
+  --color-muted: #5a6b6d;
+  --color-border: #c5d1d2; // dividers and decoration only
+  --color-border-strong: #758587; // anything the guest must see to use: field and button outlines (3.8:1 on white)
+  --color-placeholder: #5f7173; // 5.1:1 on white
+  --color-surface: #ffffff;
+  --color-page: #f5f1ea;
+  --gradient-start: #e6f2f1; // teal tint at the top of the page, fading to sand
+  --color-error: #b3261e;
+  --color-error-soft: #fdecea;
+  --radius: 12px;
+  --radius-card: 1.25rem;
+  --control-height: 3rem;
+  // A white gap then a solid teal ring: 6:1 against white, and visible on the tinted page too.
+  --focus-ring: 0 0 0 2px var(--color-surface), 0 0 0 4.5px var(--color-primary);
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  // Fixed, so the gradient spans the screen however long the page is, instead of stopping partway.
+  background: var(--color-page) linear-gradient(180deg, var(--gradient-start), var(--color-page)) fixed no-repeat;
+  color: var(--color-ink);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.625rem;
+  line-height: 1.25;
+
+  // Headings are focused by code when the page changes, so a screen reader reads them. Not a control: no ring.
+  &[tabindex='-1']:focus {
+    outline: none;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// First thing a keyboard user reaches. Hidden off screen until focused.
+.skip-link {
+  position: absolute;
+  top: -4rem;
+  left: 0.75rem;
+  z-index: 30;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: var(--color-ink);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:focus-visible {
+    top: 0.75rem;
+    outline: 2px solid transparent; // stays visible in forced-colors (high contrast) mode
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.card {
+  padding: 1.5rem 1.25rem;
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  // A tight shadow for definition plus a wide, soft one so the card floats above the page.
+  box-shadow: 0 2px 6px rgb(26 43 45 / 6%), 0 18px 48px rgb(26 43 45 / 10%);
+
+  @media (min-width: 40rem) {
+    padding: 2.25rem;
+  }
+}
+
+.lead {
+  margin: 0 0 1.5rem;
+  color: var(--color-muted);
+}
+
+.muted {
+  color: var(--color-muted);
+}
+
+/* Form fields */
+.fields {
+  display: grid;
+  gap: 1.25rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  border: 0;
+}
+
+.field {
+  display: grid;
+  gap: 0.375rem;
+  min-width: 0;
+
+  label {
+    font-weight: 600;
+  }
+}
+
+.field-row {
+  display: grid;
+  gap: 1.25rem;
+
+  @media (min-width: 30rem) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.optional {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+input,
+textarea {
+  width: 100%;
+  min-height: var(--control-height);
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit; // 16px minimum stops iOS Safari zooming on focus
+
+  &::placeholder {
+    color: var(--color-placeholder);
+  }
+
+  // :focus-within as well, because on date and time boxes keyboard focus can sit on the small
+  // calendar or clock button inside, where the box itself isn't matched by :focus-visible.
+  &:focus-visible,
+  &:focus-within {
+    outline: 2px solid transparent;
+    border-color: var(--color-primary);
+    box-shadow: var(--focus-ring);
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--color-error);
+  }
+
+  &:disabled {
+    background: #f1f4f4;
+    color: var(--color-muted);
+  }
+}
+
+textarea {
+  resize: vertical;
+}
+
+.hint,
+.error {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.hint {
+  color: var(--color-muted);
+}
+
+.hint--end {
+  text-align: end;
+}
+
+.error {
+  color: var(--color-error);
+  font-weight: 500;
+}
+
+.alert {
+  margin-bottom: 1rem;
+  padding: 0.875rem 1rem;
+  border-left: 4px solid var(--color-error);
+  border-radius: 8px;
+  background: var(--color-error-soft);
+  color: #5f1511;
+
+  strong {
+    display: block;
+  }
+}
+
+.alert__message {
+  margin: 0.25rem 0 0;
+}
+
+.alert__meta {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+}
+
+.alert__reference {
+  display: block;
+  margin-top: 0.25rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8125rem;
+  opacity: 0.8;
+}
+
+.notice {
+  margin-bottom: 1rem;
+  padding: 0.875rem 1rem;
+  border-left: 4px solid var(--color-primary);
+  border-radius: 8px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+}
+
+/* Buttons */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  min-height: var(--control-height);
+  padding: 0.625rem 1.25rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: var(--focus-ring);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+}
+
+.button--primary {
+  width: 100%;
+  background: var(--color-primary);
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: var(--color-primary-dark);
+  }
+}
+
+.button--text {
+  background: none;
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.spinner {
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 2px solid rgb(255 255 255 / 40%);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// Honor "reduce motion" everywhere, including animations added later. Spinners stay still: the words say it's working.
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+// Windows High Contrast removes shadows, so give the floating shapes a real edge.
+@media (forced-colors: active) {
+  .card,
+  .avatar,
+  .tooltip {
+    border: 1px solid CanvasText;
+  }
+}

@@ -1,0 +1,184 @@
+<div class="split">
+  <aside class="art" aria-hidden="true">
+    <svg class="scene" viewBox="0 0 800 1000" preserveAspectRatio="xMidYMid slice" focusable="false">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0b6e75" />
+          <stop offset="0.55" stop-color="#6cc0c0" />
+          <stop offset="1" stop-color="#ffd9a8" />
+        </linearGradient>
+        <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#2a9aa3" />
+          <stop offset="1" stop-color="#08555b" />
+        </linearGradient>
+        <radialGradient id="glow">
+          <stop offset="0" stop-color="#fff3c9" stop-opacity="0.9" />
+          <stop offset="1" stop-color="#fff3c9" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+
+      <rect width="800" height="1000" fill="url(#sky)" />
+
+      <circle class="sun-glow" cx="540" cy="560" r="190" fill="url(#glow)" />
+      <circle cx="540" cy="560" r="78" fill="#fff0bd" />
+
+      <g class="cloud cloud--slow" fill="#fff" opacity="0.85">
+        <ellipse cx="170" cy="410" rx="80" ry="22" />
+        <ellipse cx="220" cy="392" rx="52" ry="24" />
+        <ellipse cx="130" cy="398" rx="40" ry="18" />
+      </g>
+      <g class="cloud cloud--fast" fill="#fff" opacity="0.7">
+        <ellipse cx="560" cy="480" rx="70" ry="18" />
+        <ellipse cx="600" cy="466" rx="42" ry="20" />
+      </g>
+
+      <g class="plane">
+        <ellipse cx="0" cy="0" rx="38" ry="9" fill="#fff" />
+        <path d="M-30 -3 L-42 -24 L-28 -24 L-16 -5 Z" fill="#fff" />
+        <path d="M-4 3 L-24 26 L-8 26 L14 5 Z" fill="#e3f2f2" />
+        <circle cx="20" cy="-1" r="2" fill="#0b6e75" />
+        <circle cx="10" cy="-1" r="2" fill="#0b6e75" />
+        <circle cx="0" cy="-1" r="2" fill="#0b6e75" />
+      </g>
+
+      <rect y="620" width="800" height="380" fill="url(#sea)" />
+      <path class="wave wave--back" d="M-200 650 q50 -18 100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 V700 H-200Z" fill="#fff" opacity="0.18" />
+      <path class="wave wave--front" d="M-200 700 q50 -18 100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 V760 H-200Z" fill="#fff" opacity="0.14" />
+
+      <path d="M0 820 C200 770 420 790 800 860 V1000 H0Z" fill="#f3dca9" />
+      <path d="M0 900 C260 850 520 880 800 930 V1000 H0Z" fill="#e8c98a" />
+
+      <g class="palm">
+        <path d="M150 900 C160 780 140 680 196 560" stroke="#7a5230" stroke-width="16" fill="none" stroke-linecap="round" />
+        <g fill="#1d7a4a">
+          <path d="M196 560 C150 520 90 540 60 590 C110 560 150 560 196 560Z" />
+          <path d="M196 560 C170 490 110 470 70 480 C120 500 160 520 196 560Z" />
+          <path d="M196 560 C210 490 270 460 320 480 C270 495 230 520 196 560Z" />
+          <path d="M196 560 C250 530 310 550 340 600 C290 570 240 565 196 560Z" />
+        </g>
+      </g>
+    </svg>
+
+    <div class="art__copy">
+      <p class="art__title">Landing soon?<br />We'll be there.</p>
+      <p class="art__text">Share your flight and a driver will be waiting when you arrive.</p>
+    </div>
+  </aside>
+
+  <section class="panel" aria-labelledby="sign-in-title">
+    <div class="panel__inner card">
+      <app-progress-steps class="reveal" style="--i: 0" [current]="1" />
+
+      <h1 id="sign-in-title" class="reveal" style="--i: 1" tabindex="-1">Welcome</h1>
+      <p class="lead reveal" style="--i: 2">
+        Sign in, then tell us about your flight so the resort can arrange your airport pickup.
+        It takes about a minute.
+      </p>
+
+      <button
+        type="button"
+        class="button button--google reveal"
+        style="--i: 3"
+        [disabled]="pending() !== null"
+        (click)="signInWithGoogle()"
+      >
+        @if (pending() === 'google') {
+          <span class="spinner spinner--dark" aria-hidden="true"></span>
+          Opening Google…
+        } @else {
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z" />
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z" />
+            <path fill="#FBBC05" d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.18a11 11 0 0 0 0 9.88l3.66-2.84z" />
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1A11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z" />
+          </svg>
+          Continue with Google
+        }
+      </button>
+
+      <p class="divider reveal" style="--i: 4"><span>or use your email</span></p>
+
+      <form [formGroup]="form" (ngSubmit)="signInWithEmail()" novalidate>
+        <div class="fields">
+          <div class="field reveal" style="--i: 5">
+            <label for="email">Email</label>
+            <input
+              id="email"
+              type="email"
+              formControlName="email"
+              autocomplete="email"
+              aria-required="true"
+              inputmode="email"
+              autocapitalize="off"
+              spellcheck="false"
+              enterkeyhint="next"
+              [attr.aria-invalid]="emailError() ? 'true' : null"
+              [attr.aria-describedby]="emailError() ? 'email-error' : 'email-hint'"
+            />
+            @if (emailError(); as message) {
+              <p id="email-error" class="error">{{ message }}</p>
+            } @else {
+              <p id="email-hint" class="hint">The one your booking confirmation was sent to.</p>
+            }
+          </div>
+
+          <div class="field reveal" style="--i: 6">
+            <div class="field__label-row">
+              <label for="password">Password</label>
+              <button type="button" class="link-button" [disabled]="pending() !== null" (click)="resetPassword()">
+                {{ pending() === 'reset' ? 'Sending link…' : 'Forgot password?' }}
+              </button>
+            </div>
+            <div class="password">
+              <input
+                id="password"
+                [type]="showPassword() ? 'text' : 'password'"
+                formControlName="password"
+                autocomplete="current-password"
+                aria-required="true"
+                enterkeyhint="go"
+                [attr.aria-invalid]="passwordError() ? 'true' : null"
+                [attr.aria-describedby]="passwordError() ? 'password-error' : null"
+              />
+              <button
+                type="button"
+                class="password__toggle"
+                [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+                (click)="togglePasswordVisibility()"
+              >
+                {{ showPassword() ? 'Hide' : 'Show' }}
+              </button>
+            </div>
+            @if (passwordError(); as message) {
+              <p id="password-error" class="error">{{ message }}</p>
+            }
+          </div>
+        </div>
+
+        @if (errorMessage(); as message) {
+          <div class="alert alert--shake" role="alert">{{ message }}</div>
+        }
+        <!-- The region is always in the page and only its content comes and goes, so it is announced reliably. -->
+        <div role="status">
+          @if (infoMessage(); as message) {
+            <div class="notice">{{ message }}</div>
+          }
+        </div>
+
+        <button
+          type="submit"
+          class="button button--primary reveal"
+          style="--i: 7"
+          [disabled]="pending() !== null"
+        >
+          @if (pending() === 'email') {
+            <span class="spinner" aria-hidden="true"></span>
+            Signing you in…
+          } @else {
+            Sign in and continue
+          }
+        </button>
+      </form>
+    </div>
+  </section>
+</div>
