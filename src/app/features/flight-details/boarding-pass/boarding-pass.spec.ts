@@ -16,11 +16,12 @@ const DETAILS: BoardingPassDetails = {
 
 @Component({
   imports: [BoardingPass],
-  template: `<app-boarding-pass [details]="details()" [celebrate]="celebrate()" />`,
+  template: `<app-boarding-pass [details]="details()" [celebrate]="celebrate()" [updated]="updated()" />`,
 })
 class Host {
   readonly details = signal(DETAILS);
   readonly celebrate = signal(false);
+  readonly updated = signal(false);
 }
 
 describe('BoardingPass', () => {
@@ -71,6 +72,15 @@ describe('BoardingPass', () => {
     const fixture = render();
     expect(textOf(fixture, '.stamp')).toContain('Pickup requested');
     expect(query(fixture, '.stamp')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('stamps "Pickup updated" after an update, and "Pickup requested" otherwise', () => {
+    const fixture = render();
+    expect(textOf(fixture, '.stamp')).toContain('Pickup requested');
+    fixture.componentInstance.updated.set(true);
+    fixture.detectChanges();
+    expect(textOf(fixture, '.stamp')).toContain('Pickup updated');
+    expect(textOf(fixture, '.stamp')).not.toContain('requested');
   });
 
   it('only plays the stamp animation when asked, i.e. right after sending', () => {

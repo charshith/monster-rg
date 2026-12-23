@@ -100,6 +100,24 @@ h1 {
   color: var(--color-muted);
 }
 
+/* A line with a short label in the middle, such as "or use your email". It marks the choice below as optional. */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.25rem 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--color-border);
+  }
+}
+
 /* Form fields */
 .fields {
   display: grid;
@@ -111,6 +129,9 @@ h1 {
 
 .field {
   display: grid;
+  // Without this, a field stretched to the height of its taller neighbour (an error wraps to three lines beside
+  // it) spreads the extra height between its own rows, and its input drops out of line with the other one.
+  align-content: start;
   gap: 0.375rem;
   min-width: 0;
 
@@ -183,6 +204,11 @@ textarea {
 
 .hint--end {
   text-align: end;
+}
+
+.hint--center {
+  margin-top: 0.5rem;
+  text-align: center;
 }
 
 .error {
@@ -261,6 +287,17 @@ textarea {
 
   &:hover:not(:disabled) {
     background: var(--color-primary-dark);
+  }
+}
+
+.button--secondary {
+  width: 100%;
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-ink);
+
+  &:hover:not(:disabled) {
+    background: var(--color-page);
   }
 }
 

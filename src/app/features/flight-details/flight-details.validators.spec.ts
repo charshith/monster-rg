@@ -57,8 +57,8 @@ describe('date helpers', () => {
     });
   });
 
-  it('allows arrival dates from 26 hours back, so a guest landing across the date line is not blocked', () => {
-    expect(earliestArrivalDate(NOW)).toBe('2026-12-20');
+  it('starts the picker at today on the guest\'s clock', () => {
+    expect(earliestArrivalDate(NOW)).toBe('2026-12-21');
   });
 });
 
@@ -106,11 +106,11 @@ describe('arrivalDateValidator', () => {
     expect(check('2027-06-01')).toBeNull();
   });
 
-  it('accepts yesterday on the guest\'s clock, which may still be "today" at the destination', () => {
-    expect(check('2026-12-20')).toBeNull();
+  it('rejects yesterday', () => {
+    expect(check('2026-12-20')).toEqual({ pastDate: true });
   });
 
-  it('rejects dates that are past everywhere on Earth', () => {
+  it('rejects dates further back too', () => {
     expect(check('2026-12-19')).toEqual({ pastDate: true });
   });
 
@@ -134,16 +134,17 @@ describe('arrivalNotInPastValidator', () => {
     expect(check('2026-12-21', '18:00')).toBeNull();
   });
 
-  it('accepts an earlier time today, which can still be upcoming in a different time zone', () => {
-    expect(check('2026-12-21', '08:00')).toBeNull();
+  it('rejects an earlier time today', () => {
+    expect(check('2026-12-21', '08:00')).toEqual({ arrivalInPast: true });
   });
 
-  it('accepts yesterday evening, e.g. a Sydney to Honolulu flight', () => {
-    expect(check('2026-12-20', '22:00')).toBeNull();
+  it('rejects yesterday evening', () => {
+    expect(check('2026-12-20', '22:00')).toEqual({ arrivalInPast: true });
   });
 
-  it('rejects an arrival more than 26 hours ago', () => {
-    expect(check('2026-12-20', '07:00')).toEqual({ arrivalInPast: true });
+  it('accepts a time a minute from now, and rejects one a minute ago', () => {
+    expect(check('2026-12-21', '10:01')).toBeNull();
+    expect(check('2026-12-21', '09:59')).toEqual({ arrivalInPast: true });
   });
 
   it('does nothing until both date and time are filled in', () => {

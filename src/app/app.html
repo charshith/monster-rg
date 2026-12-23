@@ -13,26 +13,40 @@
       <!-- Avatar is last, at the screen edge, so the tooltip always has room to open leftwards. -->
       <div
         class="account__identity"
-        [class.account__identity--open]="isAccountTooltipOpen()"
+        [class.account__identity--menu-open]="isAccountMenuOpen()"
         [class.account__identity--dismissed]="isAccountTooltipDismissed()"
         (mouseleave)="isAccountTooltipDismissed.set(false)"
-        (focusout)="isAccountTooltipDismissed.set(false)"
+        (focusout)="onAccountFocusOut($event)"
       >
-        <!-- Shows the email on hover, keyboard focus, or tap. Escape hides it again. -->
+        <!-- Pressing it opens the menu. Hovering it, or tabbing to it, shows the email in a tooltip. -->
         <button
           type="button"
           class="avatar"
+          aria-controls="account-menu"
           aria-describedby="account-tooltip"
-          (click)="isAccountTooltipOpen.update((open) => !open)"
-          (blur)="isAccountTooltipOpen.set(false)"
+          [attr.aria-expanded]="isAccountMenuOpen()"
+          (click)="isAccountMenuOpen.update((open) => !open)"
+          #avatar
         >
           <span aria-hidden="true">{{ initial() }}</span>
-          <span class="visually-hidden">Account</span>
+          <span class="visually-hidden">Account menu</span>
         </button>
         <div id="account-tooltip" class="tooltip" role="tooltip">
           <span class="tooltip__label">Signed in as</span>
           <span class="tooltip__email">{{ label }}</span>
         </div>
+
+        @if (isAccountMenuOpen()) {
+          <!-- A disclosure, not role="menu": these are ordinary links and buttons in the Tab order. -->
+          <div id="account-menu" class="menu">
+            <p class="menu__who">
+              <span class="menu__label">Signed in as</span>
+              <span class="menu__email">{{ label }}</span>
+            </p>
+            <a class="menu__item" routerLink="/my-pickups" (click)="isAccountMenuOpen.set(false)">My pickups</a>
+            <button type="button" class="menu__item" (click)="signOut()">Sign out</button>
+          </div>
+        }
       </div>
     </div>
   }

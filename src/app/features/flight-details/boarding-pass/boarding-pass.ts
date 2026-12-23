@@ -23,4 +23,6 @@ export class BoardingPass {
   readonly details = input.required<BoardingPassDetails>();
   /** Plays the stamp animation. Only for the moment of sending, not on return visits. */
   readonly celebrate = input(false);
+  /** Stamps "Pickup updated" instead of "Pickup requested". Only right after the guest changed a pickup. */
+  readonly updated = input(false);
 }

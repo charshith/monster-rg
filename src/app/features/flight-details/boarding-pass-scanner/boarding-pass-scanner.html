@@ -1,0 +1,63 @@
+<button
+  type="button"
+  class="button button--secondary scan-button"
+  aria-controls="scan-panel"
+  [attr.aria-expanded]="mode() !== 'closed'"
+  [disabled]="disabled()"
+  (click)="toggle()"
+>
+  <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    <path d="M3 6.5V4.5A1.5 1.5 0 0 1 4.5 3h2M13.5 3h2A1.5 1.5 0 0 1 17 4.5v2M17 13.5v2a1.5 1.5 0 0 1-1.5 1.5h-2M6.5 17h-2A1.5 1.5 0 0 1 3 15.5v-2M6 7v6M9 7v6M12 7v6M14.5 7v6" />
+  </svg>
+  Scan boarding pass
+</button>
+
+@if (mode() !== 'closed') {
+  <section id="scan-panel" class="panel" role="region" aria-label="Scan your boarding pass" tabindex="-1" #panel (keydown.escape)="close(); $event.stopPropagation()">
+    @switch (mode()) {
+      @case ('camera') {
+        <p class="panel__text">Point your camera at the barcode on your boarding pass.</p>
+        <video class="panel__video" aria-label="Camera view" playsinline muted autoplay #video></video>
+        <div class="panel__actions">
+          <button type="button" class="button button--text" (click)="showUpload()">Upload a photo instead</button>
+        </div>
+      }
+
+      @case ('upload') {
+        <p class="panel__text">Upload a photo or screenshot of your boarding pass.</p>
+        <label class="button button--secondary panel__file">
+          Choose a photo
+          <input class="visually-hidden-input" type="file" accept="image/*" [disabled]="isReading()" (change)="onFileChosen($event)" />
+        </label>
+        @if (canUseCamera()) {
+          <div class="panel__actions">
+            <button type="button" class="button button--text" (click)="startCamera()">Use the camera instead</button>
+          </div>
+        }
+      }
+
+      @case ('choose') {
+        <p class="panel__text">Your boarding pass has more than one flight. Which one lands where you want to be picked up?</p>
+        <ul class="panel__legs">
+          @for (flight of legs(); track flight.from + flight.to + flight.flightNumber) {
+            <li>
+              <button type="button" class="button button--secondary" (click)="choose(flight)">{{ describe(flight) }}</button>
+            </li>
+          }
+        </ul>
+      }
+    }
+
+    @if (isReading()) {
+      <p class="panel__status" role="status">Reading your boarding pass…</p>
+    }
+
+    @if (problem(); as message) {
+      <p class="panel__problem" role="alert">{{ message }}</p>
+    }
+
+    <p class="panel__privacy">Your photo stays on your device. Nothing is uploaded.</p>
+
+    <button type="button" class="button button--text panel__close" (click)="close()">Cancel</button>
+  </section>
+}

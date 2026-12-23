@@ -1,32 +1,66 @@
-@if (view() === 'done' && boardingPass(); as pass) {
+@if (view() === 'loading') {
+  <section class="card" aria-busy="true" aria-label="Loading your details">
+    <app-progress-steps [current]="2" />
+    <!-- A real heading would pull focus here and again when the page is ready, so this is plain status text. -->
+    <p class="loading" role="status">
+      <span class="spinner spinner--dark" aria-hidden="true"></span>
+      Loading your details…
+    </p>
+  </section>
+} @else if (view() === 'done' && boardingPass(); as pass) {
   <section class="card success" aria-labelledby="success-title">
     <app-progress-steps [current]="3" />
 
     <h1 id="success-title" class="success__title" #successHeading tabindex="-1">
-      @if (!justSent()) {
-        See you at arrivals!
+      @if (justUpdated()) {
+        Pickup updated!
       } @else if (firstName(); as name) {
         See you at arrivals, {{ name }}!
       } @else {
         See you at arrivals!
       }
     </h1>
-    <p class="lead">
-      The resort team has your flight details and will arrange your airport pickup.
-      There's nothing else you need to do.
-    </p>
+    @if (justUpdated()) {
+      <p class="lead">
+        @if (firstName(); as name) {
+          See you at arrivals, {{ name }}. The resort team has your new details.
+        } @else {
+          See you at arrivals. The resort team has your new details.
+        }
+      </p>
+    } @else {
+      <p class="lead">
+        The resort team has your flight details and will arrange your airport pickup.
+        There's nothing else you need to do.
+      </p>
+    }
 
-    <app-boarding-pass [details]="pass" [celebrate]="justSent()" />
+    @if (historyNote(); as note) {
+      <p class="notice notice--soft">{{ note }}</p>
+    }
+
+    <app-boarding-pass [details]="pass" [celebrate]="justSent()" [updated]="justUpdated()" />
+
+    <button type="button" class="button button--secondary" (click)="addToCalendar()">
+      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <rect x="3" y="4.5" width="14" height="12.5" rx="2" />
+        <path d="M3 8.5h14M7 2.5v3M13 2.5v3" />
+      </svg>
+      Add pickup to calendar
+    </button>
 
     <p class="muted">You can close this page now.</p>
 
     <div class="success__actions">
-      <button type="button" class="button button--text" (click)="updateDetails()">
-        Something changed? Update these details
-      </button>
+      @if (canUpdateCurrent()) {
+        <button type="button" class="button button--text" (click)="updateDetails()">
+          Something changed? Update these details
+        </button>
+      }
       <button type="button" class="button button--text" (click)="addAnotherFlight()">
         Traveling on another flight? Add it
       </button>
+      <a class="button button--text" routerLink="/my-pickups">See all my pickups</a>
     </div>
   </section>
 } @else {
@@ -39,11 +73,26 @@
     <p class="lead">
       @if (isUpdating()) {
         Change anything that's different and send it again. The resort team will get the new details.
+        Your pickup is updated, not added a second time.
       } @else {
         Tell us when you land and the resort team will make sure a driver is waiting for you.
         Your flight number and arrival time are on your booking confirmation.
       }
     </p>
+
+    <app-boarding-pass-scanner [disabled]="isSubmitting()" (scanned)="applyScan($event)" />
+
+    <p class="divider"><span>or enter your details yourself</span></p>
+
+    @if (scanNotice(); as scan) {
+      <div class="notice notice--soft scan-notice">
+        <strong>{{ scan.summary }}</strong>
+        <span>{{ scan.dateNote }}</span>
+        @if (scan.timeNote) {
+          <span>{{ scan.timeNote }}</span>
+        }
+      </div>
+    }
 
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <fieldset class="fields" [disabled]="isSubmitting()">
@@ -205,22 +254,52 @@
         </div>
       }
 
-      <button type="submit" class="button button--primary" [disabled]="isSubmitting()" #submitButton>
-        @if (isSubmitting()) {
-          <span class="spinner" aria-hidden="true"></span>
-          Sending your details…
-        } @else if (failure()) {
-          Try again
-        } @else if (isUpdating()) {
-          Send updated details
-        } @else {
-          Send my flight details
-        }
-      </button>
+      @if (duplicate(); as earlier) {
+        <!-- Focus moves here, so a screen reader reads the question. role="group" names it. -->
+        <div class="choice" role="group" aria-labelledby="duplicate-question" tabindex="-1" #duplicatePrompt>
+          <p id="duplicate-question" class="choice__question">{{ duplicateQuestion() }}</p>
+          <p class="hint">
+            Updating changes the pickup you sent before. Adding as new keeps both.
+          </p>
+          <div class="choice__actions">
+            <button type="button" class="button button--primary" (click)="resolveDuplicate('update')">Update</button>
+            <button type="button" class="button button--secondary" (click)="resolveDuplicate('new')">Add as new</button>
+          </div>
+        </div>
+      } @else {
+        <button
+          type="submit"
+          class="button button--primary"
+          [disabled]="isSubmitting() || isUnchanged()"
+          [attr.aria-describedby]="isUnchanged() ? 'unchanged-hint' : null"
+          #submitButton
+        >
+          @if (isSubmitting()) {
+            <span class="spinner" aria-hidden="true"></span>
+            Sending your details…
+          } @else if (failure()) {
+            Try again
+          } @else if (isUpdating()) {
+            Send updated details
+          } @else {
+            Send my flight details
+          }
+        </button>
+      }
 
-      @if (lastSubmission()) {
+      @if (isUnchanged()) {
+        <p id="unchanged-hint" class="hint hint--center">
+          Nothing has changed yet. Edit a field, or keep what you sent before.
+        </p>
+      }
+
+      @if (current() || cameFromList()) {
         <button type="button" class="button button--text button--block" [disabled]="isSubmitting()" (click)="keepSentDetails()">
-          Cancel and keep what I sent before
+          @if (editing()) {
+            Cancel and keep what I sent before
+          } @else {
+            Cancel
+          }
         </button>
       }
     </form>

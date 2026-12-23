@@ -1,0 +1,158 @@
+:host {
+  display: grid;
+  align-content: start;
+  max-width: 36rem;
+  min-height: calc(100dvh - 4.5rem);
+  margin: 0 auto;
+  padding: 0.5rem 1rem 3rem;
+}
+
+.card {
+  animation: rise 0.45s ease-out both;
+}
+
+.title {
+  margin-bottom: 0.5rem;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 2rem 0 1rem;
+  color: var(--color-muted);
+}
+
+.spinner--dark {
+  border-color: rgb(26 43 45 / 25%);
+  border-top-color: var(--color-ink);
+}
+
+.empty {
+  text-align: center;
+
+  .button {
+    margin-top: 0.25rem;
+  }
+}
+
+.empty__title {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+.pickups {
+  display: grid;
+  gap: 1rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.pickup {
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: #f6fbfb;
+}
+
+.pickup__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.pickup__flight {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pickup__sent {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  text-align: end;
+}
+
+.pickup__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 0.75rem 1rem;
+  margin: 0 0 1rem;
+
+  dt {
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  dd {
+    margin: 0.125rem 0 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}
+
+.pickup__notes {
+  grid-column: 1 / -1;
+
+  dd {
+    font-weight: 400;
+  }
+}
+
+.pickup__actions,
+.confirm__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.pickup__actions .hint {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.confirm {
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--color-error);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.confirm__text {
+  margin: 0 0 0.75rem;
+}
+
+.button--danger {
+  background: var(--color-error);
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: #8f1d17;
+  }
+}
+
+a.button {
+  text-decoration: none;
+}
+
+a.button--text {
+  text-decoration: underline;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}

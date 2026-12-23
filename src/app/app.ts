@@ -17,22 +17,23 @@ import {
   NavigationError,
   NavigationStart,
   Router,
+  RouterLink,
   RouterOutlet,
 } from '@angular/router';
 import { filter, map, skip } from 'rxjs';
 import { Announcer } from './core/a11y/announcer.service';
 import { AuthService } from './core/auth/auth.service';
-import { clearFlightDraft, clearFlightSubmission } from './features/flight-details/flight-storage';
+import { clearFlightDraft } from './features/flight-details/flight-storage';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, RouterLink],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '(document:click)': 'closeAccountTooltipOnOutsideClick($event)',
-    '(document:keydown.escape)': 'dismissAccountTooltip()',
+    '(document:click)': 'closeAccountMenuOnOutsideClick($event)',
+    '(document:keydown.escape)': 'onEscape()',
   },
 })
 export class App {
@@ -42,14 +43,15 @@ export class App {
   protected readonly announcer = inject(Announcer);
 
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
+  private readonly avatar = viewChild<ElementRef<HTMLElement>>('avatar');
 
   protected readonly displayName = this.auth.displayName;
   /** First character of the name, or of the email when there's no name. Array.from keeps accented and non-Latin letters whole. */
   protected readonly initial = computed(() => Array.from(this.displayName()?.trim() ?? '')[0]?.toUpperCase() ?? '');
   /** Shown in the account tooltip. Falls back to the name for sign-in methods without an email. */
   protected readonly accountLabel = computed(() => this.auth.email() ?? this.displayName());
-  /** Touch screens have no hover, so a tap on the avatar toggles the tooltip instead. */
-  protected readonly isAccountTooltipOpen = signal(false);
+  /** The account menu: the email, My pickups, and Sign out. Opened by pressing the avatar. */
+  protected readonly isAccountMenuOpen = signal(false);
   /** Escape hides a tooltip that hover or focus is showing (WCAG 1.4.13). It returns on the next hover or focus. */
   protected readonly isAccountTooltipDismissed = signal(false);
 
@@ -89,9 +91,9 @@ export class App {
     effect(() => {
       const uid = this.auth.uid();
       if (previousUid && !uid) {
-        // Don't leave one guest's details behind on a shared device.
+        // Don't leave one guest's half-finished form behind on a shared device. Their sent pickups
+        // are not kept on the device at all: they are in their account, and wait for them on any device.
         clearFlightDraft();
-        clearFlightSubmission(previousUid);
         void this.router.navigateByUrl('/sign-in');
       }
       previousUid = uid;
@@ -104,14 +106,28 @@ export class App {
     this.main().nativeElement.focus();
   }
 
-  protected dismissAccountTooltip(): void {
-    this.isAccountTooltipOpen.set(false);
+  /** Escape closes the open menu and returns focus to the avatar. With no menu open, it hides the hover tooltip (WCAG 1.4.13). */
+  protected onEscape(): void {
+    if (this.isAccountMenuOpen()) {
+      this.isAccountMenuOpen.set(false);
+      this.avatar()?.nativeElement.focus();
+      return;
+    }
     this.isAccountTooltipDismissed.set(true);
   }
 
-  protected closeAccountTooltipOnOutsideClick(event: MouseEvent): void {
-    if (this.isAccountTooltipOpen() && !(event.target as Element).closest('.account__identity')) {
-      this.isAccountTooltipOpen.set(false);
+  protected closeAccountMenuOnOutsideClick(event: MouseEvent): void {
+    if (this.isAccountMenuOpen() && !(event.target as Element).closest('.account__identity')) {
+      this.isAccountMenuOpen.set(false);
+    }
+  }
+
+  /** Tabbing out of the avatar and its menu closes the menu. */
+  protected onAccountFocusOut(event: FocusEvent): void {
+    this.isAccountTooltipDismissed.set(false);
+    const next = event.relatedTarget as Node | null;
+    if (this.isAccountMenuOpen() && next && !(event.currentTarget as Element).contains(next)) {
+      this.isAccountMenuOpen.set(false);
     }
   }
 

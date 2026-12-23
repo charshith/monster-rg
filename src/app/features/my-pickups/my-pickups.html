@@ -1,0 +1,112 @@
+<section class="card" aria-labelledby="pickups-title">
+  <h1 id="pickups-title" class="title" #heading tabindex="-1">My pickups</h1>
+
+  @switch (status()) {
+    @case ('loading') {
+      <p class="loading" role="status">
+        <span class="spinner spinner--dark" aria-hidden="true"></span>
+        Loading your pickups…
+      </p>
+    }
+
+    @case ('error') {
+      <div class="alert" role="alert">
+        <strong>We couldn't load your pickups.</strong>
+        <p class="alert__message">Please check your connection and try again. Nothing you sent has been lost.</p>
+      </div>
+      <button type="button" class="button button--primary" (click)="load()">Try again</button>
+    }
+
+    @case ('ready') {
+      @if (rows().length === 0) {
+        <div class="empty">
+          <h2 class="empty__title">No pickups yet</h2>
+          <p class="lead">When you send your flight details, they will be listed here.</p>
+          <a class="button button--primary" routerLink="/flight-details" [queryParams]="{ new: 1 }">Add a flight</a>
+        </div>
+      } @else {
+        <p class="lead">Newest first. You can change a pickup until the plane lands.</p>
+
+        <ul class="pickups">
+          @for (row of rows(); track row.id) {
+            <li class="pickup">
+              <div class="pickup__top">
+                <p class="pickup__flight">
+                  <span class="visually-hidden">Flight </span>{{ row.flightNumber }}
+                </p>
+                <p class="pickup__sent">{{ row.sentLabel }}</p>
+              </div>
+
+              <dl class="pickup__grid">
+                <div>
+                  <dt>Arriving</dt>
+                  <dd>{{ row.arrivalDate }}</dd>
+                </div>
+                <div>
+                  <dt>Lands</dt>
+                  <dd>{{ row.arrivalTime }}</dd>
+                </div>
+                <div>
+                  <dt>Airline</dt>
+                  <dd>{{ row.airline }}</dd>
+                </div>
+                <div>
+                  <dt>Guests</dt>
+                  <dd>{{ row.guests }}</dd>
+                </div>
+                @if (row.comments) {
+                  <div class="pickup__notes">
+                    <dt>Your notes</dt>
+                    <dd>{{ row.comments }}</dd>
+                  </div>
+                }
+              </dl>
+
+              @if (confirmingId() === row.id) {
+                <!-- A pickup that hasn't landed is "cancelled" from the guest's point of view. One that has is just tidied away. -->
+                <div class="confirm" role="group" [attr.aria-label]="(row.editable ? 'Cancel ' : 'Remove ') + row.flightNumber">
+                  <p class="confirm__text">
+                    @if (row.editable) {
+                      Are you sure you want to cancel this pickup?
+                    } @else {
+                      Remove {{ row.flightNumber }} from your list? This only clears it from this page.
+                      It does not cancel your pickup with the resort.
+                    }
+                  </p>
+                  @if (removalFailed()) {
+                    <p class="error" role="alert">We couldn't {{ row.editable ? 'cancel' : 'remove' }} it just now. Please try again.</p>
+                  }
+                  <div class="confirm__actions">
+                    <button type="button" class="button button--danger" [disabled]="removingId() === row.id" (click)="remove(row)">
+                      @if (removingId() === row.id) {
+                        {{ row.editable ? 'Cancelling…' : 'Removing…' }}
+                      } @else {
+                        {{ row.editable ? 'Cancel pickup' : 'Remove' }}
+                      }
+                    </button>
+                    <button type="button" class="button button--secondary" [disabled]="removingId() === row.id" (click)="keep()">Keep it</button>
+                  </div>
+                </div>
+              } @else {
+                <div class="pickup__actions">
+                  @if (row.editable) {
+                    <a class="button button--secondary" routerLink="/flight-details" [queryParams]="{ edit: row.id }">
+                      Update<span class="visually-hidden"> {{ row.flightNumber }}</span>
+                    </a>
+                  } @else {
+                    <p class="hint">This pickup has passed, so it can't be changed.</p>
+                  }
+                  <button type="button" class="button button--text" (click)="askToRemove(row.id)">
+                    {{ row.editable ? 'Cancel pickup' : 'Remove from list' }}<span class="visually-hidden"> {{ row.flightNumber }}</span>
+                  </button>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+
+        <a class="button button--primary" routerLink="/flight-details" [queryParams]="{ new: 1 }">Add a flight</a>
+      }
+    }
+  }
+</section>

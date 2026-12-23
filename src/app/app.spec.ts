@@ -4,7 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { App } from './app';
 import { Announcer } from './core/a11y/announcer.service';
 import { AuthService } from './core/auth/auth.service';
-import { saveFlightDraft, saveFlightSubmission, loadFlightDraft, loadFlightSubmission } from './features/flight-details/flight-storage';
+import { loadFlightDraft, saveFlightDraft } from './features/flight-details/flight-storage';
 import { buttonLabeled, click, keydown, query, queryAll, textOf } from '../testing/dom-helpers';
 
 interface FakeUser {
@@ -105,30 +105,54 @@ describe('App shell', () => {
       signIn();
       const fixture = await render();
       const avatar = query(fixture, '.avatar')!;
-      expect(avatar.textContent).toContain('Account');
+      expect(avatar.textContent).toContain('Account menu');
       expect(query(fixture, `#${avatar.getAttribute('aria-describedby')}`)?.getAttribute('role')).toBe('tooltip');
     });
   });
 
-  describe('tooltip on touch screens, which have no hover', () => {
-    it('opens when the avatar is tapped and closes on a second tap', async () => {
+  describe('account menu', () => {
+    const menu = (fixture: Awaited<ReturnType<typeof render>>) => query(fixture, '#account-menu');
+    const identity = (fixture: Awaited<ReturnType<typeof render>>) => query(fixture, '.account__identity')!;
+    const menuItem = (fixture: Awaited<ReturnType<typeof render>>, label: string) =>
+      queryAll(fixture, '#account-menu a, #account-menu button').find((el) => el.textContent?.trim() === label);
+
+    it('is closed to start with, and says so to assistive technology', async () => {
       signIn();
       const fixture = await render();
-      const identity = () => query(fixture, '.account__identity')!;
-
-      await click(fixture, '.avatar');
-      expect(identity().classList.contains('account__identity--open')).toBe(true);
-      await click(fixture, '.avatar');
-      expect(identity().classList.contains('account__identity--open')).toBe(false);
+      expect(menu(fixture)).toBeNull();
+      expect(query(fixture, '.avatar')?.getAttribute('aria-expanded')).toBe('false');
+      expect(query(fixture, '.avatar')?.getAttribute('aria-controls')).toBe('account-menu');
     });
 
-    it('closes on Escape', async () => {
+    it('opens when the avatar is pressed, with the email, My pickups and Sign out', async () => {
       signIn();
       const fixture = await render();
       await click(fixture, '.avatar');
-      keydown(fixture, '.avatar', 'Escape');
+
+      expect(query(fixture, '.avatar')?.getAttribute('aria-expanded')).toBe('true');
+      expect(textOf(fixture, '#account-menu .menu__email')).toBe('harshith@example.com');
+      expect(menuItem(fixture, 'My pickups')?.getAttribute('href')).toBe('/my-pickups');
+      expect(menuItem(fixture, 'Sign out')).not.toBeUndefined();
+    });
+
+    it('closes when the avatar is pressed again', async () => {
+      signIn();
+      const fixture = await render();
+      await click(fixture, '.avatar');
+      await click(fixture, '.avatar');
+      expect(menu(fixture)).toBeNull();
+    });
+
+    it('closes on Escape and puts focus back on the avatar, so the guest does not lose their place', async () => {
+      signIn();
+      const fixture = await render();
+      await click(fixture, '.avatar');
+      menuItem(fixture, 'My pickups')!.focus();
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       await fixture.whenStable();
-      expect(query(fixture, '.account__identity--open')).toBeNull();
+      expect(menu(fixture)).toBeNull();
+      expect(document.activeElement).toBe(query(fixture, '.avatar'));
     });
 
     it('closes when the guest taps anywhere else', async () => {
@@ -136,15 +160,64 @@ describe('App shell', () => {
       const fixture = await render();
       await click(fixture, '.avatar');
       await click(fixture, '.brand');
-      expect(query(fixture, '.account__identity--open')).toBeNull();
+      expect(menu(fixture)).toBeNull();
     });
 
-    it('stays open when the tooltip itself is tapped, so the email can be selected', async () => {
+    it('stays open when something inside it is tapped, such as the email, so it can be selected', async () => {
       signIn();
       const fixture = await render();
       await click(fixture, '.avatar');
-      await click(fixture, '.tooltip');
-      expect(query(fixture, '.account__identity--open')).not.toBeNull();
+      await click(fixture, '#account-menu .menu__email');
+      expect(menu(fixture)).not.toBeNull();
+    });
+
+    it('closes when the guest tabs away from it', async () => {
+      signIn();
+      const fixture = await render();
+      await click(fixture, '.avatar');
+      identity(fixture).dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: query(fixture, '.brand') }));
+      await fixture.whenStable();
+      expect(menu(fixture)).toBeNull();
+    });
+
+    it('stays open while focus moves between its own items', async () => {
+      signIn();
+      const fixture = await render();
+      await click(fixture, '.avatar');
+      identity(fixture).dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: menuItem(fixture, 'Sign out') }));
+      await fixture.whenStable();
+      expect(menu(fixture)).not.toBeNull();
+    });
+
+    it('closes once My pickups is chosen', async () => {
+      signIn();
+      const fixture = await render();
+      await click(fixture, '.avatar');
+      await click(fixture, menuItem(fixture, 'My pickups')!);
+      expect(menu(fixture)).toBeNull();
+    });
+
+    it('signs out from the menu too', async () => {
+      signIn();
+      const fixture = await render();
+      await click(fixture, '.avatar');
+      await click(fixture, menuItem(fixture, 'Sign out')!);
+      expect(signOut).toHaveBeenCalledTimes(1);
+    });
+
+    it('hides the hover tooltip while the menu is open, since the menu already shows the email', async () => {
+      signIn();
+      const fixture = await render();
+      expect(identity(fixture).classList.contains('account__identity--menu-open')).toBe(false);
+      await click(fixture, '.avatar');
+      expect(identity(fixture).classList.contains('account__identity--menu-open')).toBe(true);
+    });
+
+    it('shows the name instead when the account has no email', async () => {
+      signIn({ email: null });
+      const fixture = await render();
+      await click(fixture, '.avatar');
+      expect(textOf(fixture, '#account-menu .menu__email')).toBe('Harshith Kumar');
     });
   });
 
@@ -156,13 +229,9 @@ describe('App shell', () => {
       expect(signOut).toHaveBeenCalledTimes(1);
     });
 
-    it('sends the guest to sign-in and wipes their saved details, however they signed out', async () => {
+    it('sends the guest to sign-in and clears their half-finished form, however they signed out', async () => {
       signIn();
       saveFlightDraft({ airline: 'A', flightNumber: 'UA1', arrivalDate: '', arrivalTime: '', numOfGuests: 1, comments: '' });
-      saveFlightSubmission('user-1', {
-        payload: { airline: 'A', arrivalDate: '2027-01-10', arrivalTime: '10:00', flightNumber: 'UA1', numOfGuests: 1 },
-        submittedAt: new Date().toISOString(),
-      });
       const fixture = await render();
       await flush(fixture);
       navigate.mockClear();
@@ -172,21 +241,16 @@ describe('App shell', () => {
 
       expect(navigate).toHaveBeenCalledWith('/sign-in');
       expect(loadFlightDraft()).toBeNull();
-      expect(loadFlightSubmission('user-1')).toBeNull();
     });
 
-    it('does not touch another guest\'s saved details', async () => {
+    it('does not touch what was sent: that is in the guest\'s account, not on this device', async () => {
       signIn();
-      saveFlightSubmission('someone-else', {
-        payload: { airline: 'A', arrivalDate: '2027-01-10', arrivalTime: '10:00', flightNumber: 'UA1', numOfGuests: 1 },
-        submittedAt: new Date().toISOString(),
-      });
+      localStorage.setItem('anything-else', 'kept');
       const fixture = await render();
       await flush(fixture);
       user.set(null);
       await flush(fixture);
-
-      expect(loadFlightSubmission('someone-else')).not.toBeNull();
+      expect(localStorage.getItem('anything-else')).toBe('kept');
     });
 
     it('does not redirect someone who was never signed in', async () => {

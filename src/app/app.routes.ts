@@ -14,6 +14,12 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./features/flight-details/flight-details').then((m) => m.FlightDetails),
   },
+  {
+    path: 'my-pickups',
+    title: 'My pickups · Monster Reservations Group',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/my-pickups/my-pickups').then((m) => m.MyPickups),
+  },
   { path: '', pathMatch: 'full', redirectTo: 'flight-details' },
   { path: '**', redirectTo: 'flight-details' },
 ];

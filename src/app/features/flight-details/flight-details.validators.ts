@@ -1,17 +1,11 @@
 import type { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+import { addDays, parseLocalDate, parseLocalDateTime, toLocalIsoDate } from '../../core/dates/local-dates';
+
+// Re-exported so existing imports keep working. The helpers now live in core/dates.
+export { addDays, parseLocalDate, parseLocalDateTime, toLocalIsoDate };
 
 /** How far ahead a guest can plausibly book a transfer. */
 export const MAX_DAYS_AHEAD = 365;
-
-/**
- * Largest clock difference between two places on Earth (UTC-12 to UTC+14).
- *
- * The guest enters arrival time in the destination's local time, but we only know
- * the device's time zone. A guest in Sydney flying to Honolulu can land on what is
- * "yesterday" for their phone. So an arrival only counts as past once it's
- * earlier than now by more than this gap, meaning it's in the past everywhere.
- */
-const MAX_TIME_ZONE_GAP_MS = 26 * 60 * 60 * 1000;
 
 /**
  * Airline code (2 letters/digits), up to 4 digits, optional trailing letter. Spaces allowed. e.g. "UA 1234".
@@ -19,44 +13,9 @@ const MAX_TIME_ZONE_GAP_MS = 26 * 60 * 60 * 1000;
  */
 const FLIGHT_NUMBER_PATTERN = /^(?!\d{2})[A-Z0-9]{2}\s?\d{1,4}[A-Z]?$/i;
 
-/** Formats a date as `YYYY-MM-DD` in the guest's local time zone (not UTC). */
-export function toLocalIsoDate(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
-export function addDays(date: Date, days: number): Date {
-  const result = new Date(date);
-  result.setDate(result.getDate() + days);
-  return result;
-}
-
-/** The earliest arrival date that could still be in the future somewhere. */
+/** The earliest arrival date a guest can pick: today, on their own clock. */
 export function earliestArrivalDate(now: Date = new Date()): string {
-  return toLocalIsoDate(new Date(now.getTime() - MAX_TIME_ZONE_GAP_MS));
-}
-
-/** Parses a `YYYY-MM-DD` string as a local date. Returns null if it's missing or invalid. */
-export function parseLocalDate(date: string): Date | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  if (!match) {
-    return null;
-  }
-  const [, year, month, day] = match.map(Number);
-  return new Date(year, month - 1, day);
-}
-
-/** Parses `YYYY-MM-DD` and `HH:mm` strings as a local date-time. Returns null if either is missing or invalid. */
-export function parseLocalDateTime(date: string, time: string): Date | null {
-  const day = parseLocalDate(date);
-  const timeMatch = /^(\d{2}):(\d{2})/.exec(time);
-  if (!day || !timeMatch) {
-    return null;
-  }
-  const [, hours, minutes] = timeMatch.map(Number);
-  day.setHours(hours, minutes);
-  return day;
+  return toLocalIsoDate(now);
 }
 
 export function flightNumberValidator(control: AbstractControl<string>): ValidationErrors | null {
@@ -69,7 +28,7 @@ export function wholeNumberValidator(control: AbstractControl<number | null>): V
   return value === null || Number.isInteger(value) ? null : { wholeNumber: true };
 }
 
-/** The arrival date can't be past everywhere on Earth, or unreasonably far away. */
+/** The arrival date can't be before today, or unreasonably far away. */
 export function arrivalDateValidator(now: () => Date = () => new Date()): ValidatorFn {
   return (control) => {
     const value = control.value as string;
@@ -87,11 +46,11 @@ export function arrivalDateValidator(now: () => Date = () => new Date()): Valida
   };
 }
 
-/** Catches a valid date combined with a time that has already passed everywhere. */
+/** Catches a valid date combined with a time that has already passed today. */
 export function arrivalNotInPastValidator(now: () => Date = () => new Date()): ValidatorFn {
   return (group) => {
     const arrival = parseLocalDateTime(group.get('arrivalDate')?.value, group.get('arrivalTime')?.value);
-    const isPast = arrival !== null && arrival.getTime() < now().getTime() - MAX_TIME_ZONE_GAP_MS;
+    const isPast = arrival !== null && arrival.getTime() < now().getTime();
     return isPast ? { arrivalInPast: true } : null;
   };
 }

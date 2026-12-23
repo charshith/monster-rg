@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Injector, afterNextRender, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, afterNextRender, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Announcer } from '../../core/a11y/announcer.service';
@@ -20,6 +20,7 @@ export class SignIn {
   private readonly router = inject(Router);
   private readonly announcer = inject(Announcer);
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly form = this.formBuilder.group({
     email: ['', [Validators.required, Validators.email]],
@@ -127,6 +128,11 @@ export class SignIn {
    * and screen reader users. Once the controls are enabled again, put focus back where it was.
    */
   private restoreFocus(trigger: HTMLElement | null): void {
+    // After a successful sign-in the router has already replaced this page, so there is nothing
+    // to focus. Scheduling work on a destroyed view throws NG0911.
+    if (this.destroyRef.destroyed) {
+      return;
+    }
     afterNextRender(
       () => {
         if (trigger?.isConnected && document.activeElement === document.body) {

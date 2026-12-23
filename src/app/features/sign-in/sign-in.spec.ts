@@ -314,6 +314,37 @@ describe('SignIn', () => {
       expect(document.activeElement).toBe(signInButton);
     });
 
+    it('does nothing to the page once the guest has navigated away (NG0911)', async () => {
+      // After a successful sign-in the router replaces this page, so the component is destroyed
+      // before sign-in finishes. Putting focus back afterwards would throw NG0911.
+      // The vitest run is a Node process, which reports a promise nobody caught as an 'unhandledRejection'.
+      const nodeProcess = (globalThis as unknown as {
+        process: { on(event: string, handler: (reason: unknown) => void): void; off(event: string, handler: (reason: unknown) => void): void };
+      }).process;
+      const unhandled: unknown[] = [];
+      const record = (reason: unknown) => unhandled.push(reason);
+      nodeProcess.on('unhandledRejection', record);
+
+      try {
+        const pending = deferred();
+        auth.signInWithEmail.mockReturnValue(pending.promise);
+        const fixture = render();
+        await fill(fixture);
+        buttonLabeled(fixture, 'Sign in and continue')!.focus();
+        await submit(fixture);
+
+        fixture.destroy(); // the guest left the page while sign-in was still running
+        signedIn = true;
+        pending.resolve();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        expect(unhandled).toEqual([]);
+        expect(navigate).toHaveBeenCalledWith('/flight-details');
+      } finally {
+        nodeProcess.off('unhandledRejection', record);
+      }
+    });
+
     it('does not steal focus the guest has already moved elsewhere', async () => {
       const pending = deferred();
       auth.signInWithEmail.mockReturnValue(pending.promise);

@@ -49,6 +49,6 @@
       </dd>
     </dl>
     <!-- Decorative: the heading above already says the details were sent. -->
-    <span class="stamp" aria-hidden="true">Pickup requested&nbsp;✓</span>
+    <span class="stamp" aria-hidden="true">{{ updated() ? 'Pickup updated' : 'Pickup requested' }}&nbsp;✓</span>
   </div>
 </article>

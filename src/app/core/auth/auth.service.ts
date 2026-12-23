@@ -1,16 +1,6 @@
-import { Injectable, computed, signal } from '@angular/core';
-import { FirebaseError, initializeApp } from 'firebase/app';
-import {
-  GoogleAuthProvider,
-  User,
-  getAuth,
-  onAuthStateChanged,
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-} from 'firebase/auth';
-import { environment } from '../../../environments/environment';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { FirebaseError } from 'firebase/app';
+import { AuthUser, FirebaseAuthClient } from './firebase-auth-client';
 
 /** Firebase codes where the guest simply closed or abandoned the Google popup. */
 const SILENT_GOOGLE_CODES = new Set(['auth/popup-closed-by-user', 'auth/cancelled-popup-request']);
@@ -46,8 +36,8 @@ const FALLBACK_MESSAGE = 'We could not sign you in just now. Please try again.';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly auth = getAuth(initializeApp(environment.firebase));
-  private readonly user = signal<User | null>(null);
+  private readonly client = inject(FirebaseAuthClient);
+  private readonly user = signal<AuthUser | null>(null);
 
   readonly currentUser = this.user.asReadonly();
   readonly uid = computed(() => this.user()?.uid ?? null);
@@ -59,21 +49,21 @@ export class AuthService {
 
   constructor() {
     // Also fires when the guest signs out in another tab, because Firebase syncs sessions across tabs.
-    onAuthStateChanged(this.auth, (user) => this.user.set(user));
+    this.client.onUserChanged((user) => this.user.set(user));
   }
 
   /** Resolves once Firebase has restored any saved session, so guards never flash the wrong page. */
   async whenReady(): Promise<void> {
-    await this.auth.authStateReady();
+    await this.client.ready();
   }
 
   isSignedIn(): boolean {
-    return this.auth.currentUser !== null;
+    return this.client.currentUser !== null;
   }
 
   async signInWithEmail(email: string, password: string): Promise<void> {
     try {
-      await signInWithEmailAndPassword(this.auth, email, password);
+      await this.client.signInWithEmail(email, password);
     } catch (error) {
       throw new Error(toFriendlyMessage(error));
     }
@@ -82,7 +72,7 @@ export class AuthService {
   /** Resolves quietly if the guest closes the popup; throws only for real failures. */
   async signInWithGoogle(): Promise<void> {
     try {
-      await signInWithPopup(this.auth, new GoogleAuthProvider());
+      await this.client.signInWithGooglePopup();
     } catch (error) {
       if (error instanceof FirebaseError && SILENT_GOOGLE_CODES.has(error.code)) {
         return;
@@ -97,7 +87,7 @@ export class AuthService {
    */
   async sendPasswordReset(email: string): Promise<void> {
     try {
-      await sendPasswordResetEmail(this.auth, email);
+      await this.client.sendPasswordReset(email);
     } catch (error) {
       // Projects without enumeration protection report unknown emails. Treat it as sent, like newer projects do.
       if (error instanceof FirebaseError && error.code === 'auth/user-not-found') {
@@ -108,7 +98,7 @@ export class AuthService {
   }
 
   signOut(): Promise<void> {
-    return signOut(this.auth);
+    return this.client.signOut();
   }
 }
 

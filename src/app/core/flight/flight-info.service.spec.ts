@@ -54,6 +54,8 @@ describe('FlightInfoService', () => {
       const request = http.expectOne(environment.flightApi.url);
       expect(request.request.headers.get('token')).toBe(environment.flightApi.token);
       expect(request.request.headers.get('candidate')).toBe(environment.flightApi.candidateName);
+      // The brief requires the candidate header to carry the full name, so pin the exact value.
+      expect(request.request.headers.get('candidate')).toBe('Harshith Charugulla');
       request.flush('true');
     });
 

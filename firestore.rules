@@ -1,0 +1,49 @@
+rules_version = '2';
+
+// Each guest can read and write only their own pickups, at users/{uid}/pickups/{pickupId}.
+// Everything else is closed. Cloud Functions use the Admin SDK, which is not subject to these rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // What a pickup document may contain. Mirrors what the form allows, with a little room to spare,
+    // so a rule never rejects something the app lets a guest send.
+    function validPickup(data) {
+      return data.keys().hasOnly(['airline', 'arrivalDate', 'arrivalTime', 'flightNumber', 'numOfGuests', 'comments', 'utcOffsetMinutes', 'createdAt', 'updatedAt'])
+        && data.keys().hasAll(['airline', 'arrivalDate', 'arrivalTime', 'flightNumber', 'numOfGuests', 'createdAt', 'updatedAt'])
+        && data.airline is string && data.airline.size() > 0 && data.airline.size() <= 60
+        && data.flightNumber is string && data.flightNumber.size() >= 3 && data.flightNumber.size() <= 8
+        && data.arrivalDate is string && data.arrivalDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.arrivalTime is string && data.arrivalTime.matches('^[0-9]{2}:[0-9]{2}(:[0-9]{2})?$')
+        && data.numOfGuests is int && data.numOfGuests >= 1 && data.numOfGuests <= 20
+        && (!('comments' in data) || (data.comments is string && data.comments.size() <= 500))
+        && (!('utcOffsetMinutes' in data) || (data.utcOffsetMinutes is int && data.utcOffsetMinutes >= -840 && data.utcOffsetMinutes <= 840));
+    }
+
+    match /users/{uid}/pickups/{pickupId} {
+      allow read: if isOwner(uid);
+
+      // Both timestamps must be the server's clock, so a guest can't back-date or re-order their history.
+      allow create: if isOwner(uid)
+        && validPickup(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      // An update keeps the original createdAt and moves updatedAt to now.
+      allow update: if isOwner(uid)
+        && validPickup(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isOwner(uid);
+    }
+
+    // Anything not matched above is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
